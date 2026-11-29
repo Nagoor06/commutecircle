@@ -18,7 +18,7 @@ export function Inbox() {
   const result = useResource(load, 8000);
   return (
     <View style={s.screen}>
-      <Heading>Inbox</Heading>
+      <Heading city="Inbox">Inbox</Heading>
       <LoadState {...result} />
       {result.data?.items.length === 0 && (
         <Card>

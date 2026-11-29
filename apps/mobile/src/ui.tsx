@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
+import type { Tab } from './types';
 import {
   ActivityIndicator,
+  ImageBackground,
   Pressable,
   StyleSheet,
   Text,
@@ -29,6 +31,10 @@ export const s = StyleSheet.create({
     padding: 16,
     gap: 10,
   },
+  cityFrame: { minHeight: 108, borderRadius: 16, backgroundColor: color.navy, padding: 14,
+    justifyContent: 'flex-end', alignItems: 'flex-start' },
+  cityImage: { borderRadius: 16 },
+  cityTitle: { color: color.white, backgroundColor: '#14213DEB', borderRadius: 7, paddingHorizontal: 8, paddingVertical: 3 },
   title: { fontSize: 32, fontWeight: '800', color: color.navy, letterSpacing: -1 },
   heading: { fontSize: 19, fontWeight: '700', color: color.ink },
   body: { fontSize: 16, lineHeight: 23, color: color.ink },
@@ -82,12 +88,18 @@ export function Button({
     </Pressable>
   );
 }
-export function Heading({ children }: { children: ReactNode }) {
-  return (
-    <Text accessibilityRole="header" style={s.title}>
-      {children}
-    </Text>
-  );
+const cityArt = {
+  Book: require('../../../services/api/app/studio/assets/city-commute.webp'),
+  Offer: require('../../../services/api/app/studio/assets/city-offer.webp'),
+  Trips: require('../../../services/api/app/studio/assets/city-trips.webp'),
+  Circles: require('../../../services/api/app/studio/assets/city-circles.webp'),
+  Inbox: require('../../../services/api/app/studio/assets/city-inbox.webp'),
+};
+export function Heading({ children, city }: { children: ReactNode; city?: Tab }) {
+  const title = <Text accessibilityRole="header" style={[s.title, city && s.cityTitle]}>{children}</Text>;
+  if (!city) return title;
+  return <ImageBackground source={cityArt[city]} resizeMode="cover" accessible={false}
+    imageStyle={s.cityImage} style={s.cityFrame}>{title}</ImageBackground>;
 }
 export function Card({ children }: { children: ReactNode }) {
   return <View style={s.card}>{children}</View>;

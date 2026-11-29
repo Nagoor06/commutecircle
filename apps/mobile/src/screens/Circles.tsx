@@ -15,7 +15,7 @@ export function Circles() {
     [token, setToken] = useState('');
   return (
     <View style={s.screen}>
-      <Heading>My circles</Heading>
+      <Heading city="Circles">My circles</Heading>
       <LoadState {...result} />
       {result.data?.map((c) => (
         <Card key={c.id}>

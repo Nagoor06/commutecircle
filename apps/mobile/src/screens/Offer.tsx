@@ -100,11 +100,11 @@ export function Offer() {
       method: 'POST',
       body: { ...data, offer_id: pending.current.id },
     });
-    open({ screen: 'ride', id: j.id, board: 0, alight: j.stops.length - 1 });
+    open({ screen: 'ride', id: j.id, board: 0, alight: j.stops.length - 1 }, 'Trips');
   }
   return (
     <View style={s.screen}>
-      <Heading>Offer a ride</Heading>
+      <Heading city="Offer">Offer a ride</Heading>
       <LoadState {...result} />
       {result.data &&
         (!ready ? (
@@ -112,7 +112,7 @@ export function Offer() {
             <Text style={s.body}>
               Complete driver and vehicle verification before publishing a ride.
             </Text>
-            <Button title="Open profile" onPress={() => open({ tab: 'Profile' })} />
+            <Button title="Verify driver and vehicle" onPress={() => open({ screen: 'profile' })} />
           </Card>
         ) : (
           <>

@@ -106,8 +106,12 @@ def main():
         adb("shell", "am", "force-stop", PACKAGE)
         launch()
         nodes = wait_until("offline-cold-launch", booking)
-        assert all(named(nodes, tab) is not None for tab in ("Book", "Trips", "Inbox"))
-        assert named(nodes, "Offer") is None
+        tab_names = ("Book", "Offer", "Trips", "Circles", "Inbox")
+        tabs = [named(nodes, tab) for tab in tab_names]
+        assert all(tab is not None for tab in tabs)
+        bounds = [list(map(int, re.findall(r"\d+", tab.get("bounds")))) for tab in tabs]
+        assert len({(top, bottom) for _, top, _, bottom in bounds}) == 1
+        assert all(right - left >= 88 for left, _, right, _ in bounds)
         tap(named(nodes, "Expand route map"))
         nodes = wait_until("offline-world-map", lambda ns: any("offline overview" in label(n) for n in ns))
         adb("shell", "input", "tap", "320", "580")
@@ -115,17 +119,25 @@ def main():
         tap(named(nodes, "Set pickup"))
         nodes = wait_until("pickup-from-map", lambda ns: any(n.get("class") == "android.widget.EditText"
                            and re.match(r"-?\d+\.\d+, -?\d+\.\d+", n.get("text") or "") for n in ns))
-        tap(named(nodes, "Open menu"))
-        nodes = wait_until("compact-menu", lambda ns: all(named(ns, title) is not None for title in
-                           ("Offer a ride", "Recurring rides", "Private circles", "Profile & verification")))
+        tap(named(nodes, "Open profile"))
+        nodes = wait_until("booking-profile", lambda ns: any("commuter profile" in label(n) for n in ns))
+        tap(named(nodes, "Back"))
+        nodes = wait_until("booking-pickup-retained", lambda ns: any(n.get("class") == "android.widget.EditText"
+                           and re.match(r"-?\d+\.\d+, -?\d+\.\d+", n.get("text") or "") for n in ns))
+        tap(named(nodes, "Offer"))
+        nodes = wait_until("direct-offer", lambda ns: any("approved vehicle" in label(n) for n in ns))
+        tap(named(nodes, "Open profile"))
+        wait_until("offer-profile", lambda ns: any("commuter profile" in label(n) for n in ns))
         adb("shell", "input", "keyevent", "KEYCODE_BACK")
-        nodes = wait_until("dismissed-menu", booking)
-        tap(named(nodes, "Open menu"))
-        nodes = wait_until("menu-reopen", lambda ns: named(ns, "Recurring rides") is not None)
+        nodes = wait_until("back-to-offer", lambda ns: any("approved vehicle" in label(n) for n in ns))
+        tap(named(nodes, "Circles"))
+        nodes = wait_until("direct-circles", lambda ns: any("join with an invitation" in label(n) for n in ns))
+        tap(named(nodes, "Trips"))
+        nodes = wait_until("direct-trips", lambda ns: named(ns, "Recurring rides") is not None)
         tap(named(nodes, "Recurring rides"))
         wait_until("recurring-sign-in", lambda ns: any("weekly ride schedules" in label(n) for n in ns))
         adb("shell", "input", "keyevent", "KEYCODE_BACK")
-        nodes = wait_until("primary-navigation", booking)
+        nodes = wait_until("back-to-trips", lambda ns: any("rides and reservations" in label(n) for n in ns))
         tap(named(nodes, "Inbox"))
         wait_until("offline-inbox", lambda ns: any("private booking conversations" in label(n) for n in ns))
         adb("shell", "input", "keyevent", "KEYCODE_BACK")

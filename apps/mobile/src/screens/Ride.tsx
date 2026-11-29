@@ -360,8 +360,8 @@ export function Trips() {
   const { open } = useMobile();
   return (
     <View style={s.screen}>
-      <Heading>My trips</Heading>
-      <Button secondary title="Recurring rides" onPress={() => open({ tab: 'Recurring' })} />
+      <Heading city="Trips">My trips</Heading>
+      <Button secondary title="Recurring rides" onPress={() => open({ screen: 'recurring' })} />
       <LoadState {...result} />
       {!result.loading && !result.error && !result.data?.length && (
         <Text style={s.body}>Your offers and reservations will appear here.</Text>

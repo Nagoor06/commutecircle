@@ -177,17 +177,13 @@ export async function mount(ctx){
   };
   drawStops();summary();carFields();seatOptions();
   locator=bindPickupLocation(root,{
-    signal,auto:!d.stops[0].name || d.stops[0].source==='device',
+    signal,geocoder,auto:!d.stops[0].name || d.stops[0].source==='device',
     apply:point=>{
       if(!point.source)locator?.cancel();
       setStop(0,point);
       pickupField.set(point);
       if(!point.source && d.stops.every(finitePlace))queueRoute();
-    },
-    describe:(point,text)=>{
-      if(d.stops[0].source!=='device')return;
-      d.stops[0].area=text;
-      pickupField.describe(text);
+
     }
   });
 }

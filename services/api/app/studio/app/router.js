@@ -73,12 +73,16 @@ export function startRouter(app) {
     const main = document.querySelector('#main');
     const root = document.createElement('div');
     root.className = 'page';
+    root.dataset.screen = name;
+    if (['offer', 'trips', 'circles', 'messages'].includes(name)) root.classList.add('city-screen');
     root.innerHTML = '<p class="loading" role="status">Opening your screen…</p>';
     main.replaceChildren(root);
     main.setAttribute('aria-busy', 'true');
     document.title = (titles[name] || 'Page unavailable') + ' · CommuteCircle';
+    const params = new URLSearchParams(query || '');
+    const active = name === 'ride' && params.get('from') === 'trips' ? 'trips' : groups[name] || name;
     document.querySelectorAll('[data-nav]').forEach(n => {
-      if (n.dataset.nav === (groups[name] || name)) n.setAttribute('aria-current', 'page');
+      if (n.dataset.nav === active) n.setAttribute('aria-current', 'page');
       else n.removeAttribute('aria-current')
     });
     if (!first) {
@@ -110,7 +114,7 @@ export function startRouter(app) {
         root,
         signal,
         parts,
-        query: new URLSearchParams(query || ''),
+        query: params,
         go,
         render
       });

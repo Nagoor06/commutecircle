@@ -101,7 +101,7 @@ export async function mount(ctx) {
           `<div class="trip-card-top"><p class="eyebrow">${driving?'Driver':'Passenger'} · ${esc(day(pickupAt(j,a)))}</p><span class="pill">${esc(status)}</span></div><h2>${esc(j.stops[a].name)} → ${esc(j.stops[b].name)}</h2>
           <p class="muted">${esc(clock(pickupAt(j,a)))} pickup · ${t?'Segment '+money(t.fare_paise)+' · Refund '+money(t.refund_paise):'Full-route seat '+money(j.price_paise)}</p>
           ${t?.guest_name ? `<p>Booked for <b>${esc(t.guest_name)}</b></p>` : ''}
-          <div class="button-row"><a class="btn secondary compact" href="${esc(t?checkoutHref(j.id,t.id):rideHref(j.id))}">${t?(t.state==='held'?'Continue checkout':'View receipt'):'View itinerary'}</a></div>`;
+          <div class="button-row"><a class="btn secondary compact" href="${esc(t?checkoutHref(j.id,t.id)+(history?'?when=history':''):rideHref(j.id)+'&from=trips&when='+(history?'history':'upcoming'))}">${t?(t.state==='held'?'Continue checkout':'View receipt'):'View itinerary'}</a></div>`;
         const actions = card.querySelector('.button-row');
         if(t?.state==='requested') actions.insertAdjacentHTML('beforeend','<p>Awaiting driver approval. No payment has been taken.</p>');
         if(progress?.chat) actions.insertAdjacentHTML('beforeend', `<a class="btn secondary compact" href="#/chat/${j.id}/${t.id}">Booking chat</a>`);

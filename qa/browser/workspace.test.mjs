@@ -163,7 +163,7 @@ test('driver offer → debounced passenger matches → segment checkout → driv
       await page.getByLabel('Travel date',{exact:true}).fill(travelDate);
       await page.locator('[data-matches] a').filter({hasText:'Mangalagiri'}).first().waitFor();
     });
-    await rider.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Profile',exact:true}).click();
+    await rider.getByRole('banner').getByRole('link',{name:'Profile',exact:true}).click();
     await rider.getByRole('heading',{name:'My profile',exact:true}).waitFor();
     await rider.getByRole('button',{name:'Save alert preferences',exact:true}).click();
     await rider.getByText('Booking alert preferences saved.',{exact:true}).waitFor();
@@ -459,4 +459,31 @@ test('guest navigation never invents rides; stop hints work when external lookup
   } finally {
     await browser.close()
   }
+});
+
+test('five mobile destinations each show their own city illustration and keep Profile within reach',async t=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox']});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:320,height:740}});
+  await page.route(/^https:/,route=>route.abort());
+  await page.goto('http://127.0.0.1:8765/studio/#/book');
+  const nav=page.getByRole('navigation',{name:'Main navigation'});
+  const pages=[['Book a ride','city-commute'],['Offer a ride','city-offer'],['My trips','city-trips'],
+    ['My Circles','city-circles'],['Messages','city-inbox']];
+  for(const [title,art] of pages){
+    await nav.getByRole('link',{name:title,exact:true}).click();
+    const header=page.locator('#main header').first();
+    await page.locator('#main:not([aria-busy]) header').first().waitFor();
+    assert.equal(await nav.getByRole('link').count(),5);
+    assert.equal(await nav.getByRole('link',{name:title,exact:true}).getAttribute('aria-current'),'page');
+    const file=await header.evaluate(el=>getComputedStyle(el,'::before').backgroundImage.match(/url\("([^"]+)"\)/)?.[1]);
+    assert.ok(file?.endsWith('/'+art+'.webp'),file);
+    assert.equal((await page.request.get(file)).status(),200);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  }
+  await page.getByRole('banner').getByRole('link',{name:'Profile',exact:true}).click();
+  await page.getByRole('heading',{name:'My profile',exact:true}).waitFor();
+  await page.goBack();
+  await nav.getByRole('link',{name:'Messages',exact:true}).waitFor();
+  assert.equal(await nav.getByRole('link',{name:'Messages',exact:true}).getAttribute('aria-current'),'page');
 });

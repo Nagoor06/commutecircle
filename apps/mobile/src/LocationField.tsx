@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { PermissionsAndroid, Pressable, Text, View } from 'react-native';
 import * as Location from 'expo-location';
 import { Field, Button, s } from './ui';
-import { km, suggestions, Suggestion } from './places';
+import { deviceAreaName } from '../../../services/api/app/studio/app/data/reverse-geocoder';
+import { km, placeSearchUrl, suggestions, Suggestion } from './places';
 import type { Place, Point } from './types';
 
 export function LocationField({
@@ -80,17 +81,44 @@ export function LocationField({
     </View>
   );
 }
+async function pickupAreaName(near: Point, signal: AbortSignal): Promise<string> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const [address] = await Promise.race([
+      Location.reverseGeocodeAsync({ latitude: near.lat, longitude: near.lon }),
+      new Promise<Location.LocationGeocodedAddress[]>((done) => {
+        timer = setTimeout(() => done([]), 2500);
+      }),
+    ]);
+    const names = [address?.district?.trim(), (address?.city || address?.subregion)?.trim()].filter(Boolean);
+    if (names.length) return [...new Set(names)].join(', ').slice(0, 80);
+  } catch {
+    // Some Android devices have no system geocoder. Use the same area lookup as the website.
+  } finally {
+    clearTimeout(timer);
+  }
+  if (signal.aborted) return '';
+  return deviceAreaName(near, { geocoder: placeSearchUrl, signal });
+}
+
 export function usePickup(auto: boolean) {
   const [point, setPoint] = useState<Place>({ name: '' });
   const [area, setArea] = useState<Point>();
   const [hint, setHint] = useState('');
   const generation = useRef(0);
+  const lookup = useRef<AbortController | null>(null);
+  const chosen = useRef(false);
   const manual = (p: Place) => {
     generation.current++;
+    lookup.current?.abort();
+    chosen.current = true;
     setPoint(p);
     setHint('');
   };
   async function locate(ask: boolean) {
+    lookup.current?.abort();
+    const controller = new AbortController();
+    lookup.current = controller;
     const version = ++generation.current;
     const current = () => version === generation.current;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -120,10 +148,16 @@ export function usePickup(auto: boolean) {
         lat: Number(fix.coords.latitude.toFixed(2)),
         lon: Number(fix.coords.longitude.toFixed(2)),
       };
-      if (Math.abs(near.lat) > 85) throw Error('Outside map coverage.');
+      if (!Number.isFinite(near.lat) || !Number.isFinite(near.lon) || Math.abs(near.lat) > 85 || Math.abs(near.lon) > 180)
+        throw Error('Outside map coverage.');
       setArea(near);
-      setPoint({ name: 'Current location', ...near });
-      setHint('Approximate pickup. Choose a public meeting point before travelling.');
+      setHint('Finding your pickup area name…');
+      const areaName = await pickupAreaName(near, controller.signal);
+      if (!current()) return;
+      chosen.current = true;
+      setPoint({ name: areaName || near.lat.toFixed(2) + ', ' + near.lon.toFixed(2), ...near });
+      setHint(areaName ? 'Approximate pickup area. Choose a public meeting point before travelling.'
+        : 'Place name unavailable. Showing approximate coordinates.');
     } catch {
       if (current()) setHint('Could not get a location. Enter your pickup or try again.');
     } finally {
@@ -131,9 +165,10 @@ export function usePickup(auto: boolean) {
     }
   }
   useEffect(() => {
-    if (auto) void locate(false);
+    if (auto && !chosen.current) void locate(false);
     return () => {
       generation.current++;
+      lookup.current?.abort();
     };
   }, [auto]);
   return {

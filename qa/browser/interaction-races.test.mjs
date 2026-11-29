@@ -92,7 +92,7 @@ test('leaving checkout while a cancellation quote loads cannot open a dialog or 
   await page.getByRole('button',{name:'Cancel reservation'}).click();
   await quoteStarted;
   const cancelledRead=page.waitForEvent('requestfailed',r=>r.url().endsWith('/quote'));
-  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Help',exact:true}).click();
+  await page.getByRole('contentinfo').getByRole('link',{name:'Help',exact:true}).click();
   await cancelledRead;
   release();
   await page.getByRole('heading',{level:1}).waitFor();

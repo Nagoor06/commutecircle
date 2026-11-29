@@ -105,7 +105,7 @@ function ScheduleForm({ journey }: { journey: Journey }) {
     const payload = JSON.stringify(data);
     if (request.current.payload !== payload) request.current = { payload, id: Crypto.randomUUID() };
     await api(base, { method: 'POST', body: { ...data, template_id: request.current.id } });
-    open({ tab: 'Recurring' });
+    open({ screen: 'recurring' }, 'Trips');
   });
   return <View style={s.screen}><Heading>Repeat this route</Heading>
     <Card><Text style={s.heading}>{journey.stops[0].name} → {journey.stops[journey.stops.length - 1].name}</Text>
@@ -129,7 +129,7 @@ function ScheduleForm({ journey }: { journey: Journey }) {
       {vehicles.map((v) => <Button key={v.id} secondary title={(v.id === vehicle?.id ? '✓ ' : '') + v.color + ' ' + v.make + ' ' + v.model}
         onPress={() => setChosen(v.id)} />)}
       {eligibility.data && (!vehicles.length || eligibility.data.driver_status !== 'approved') &&
-        <Button secondary title="Review driver and vehicle verification" onPress={() => open({ tab: 'Profile' })} />}
+        <Button secondary title="Review driver and vehicle verification" onPress={() => open({ screen: 'profile' })} />}
       <Text style={s.muted}>After saving, choose Create next 14 days to publish departures for riders.</Text>
       <Button title="Save weekly schedule" disabled={!canSave || action.busy} onPress={save} />
       <Feedback message={action.error} />

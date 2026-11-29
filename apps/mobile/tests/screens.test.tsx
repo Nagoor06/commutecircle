@@ -16,6 +16,7 @@ jest.mock('expo-location', () => ({
   Accuracy: { Balanced: 3 },
   getLastKnownPositionAsync: jest.fn(),
   getCurrentPositionAsync: jest.fn(),
+  reverseGeocodeAsync: jest.fn(),
 }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => require('node:crypto').randomUUID() }));
 const future = (days: number) => new Date(Date.now() + days * 86400000).toISOString();
@@ -243,6 +244,49 @@ test('denied location keeps pickup editable and only asks for approximate access
   await act(async () => pickup().props.onChangeText('Station'));
   expect(pickup().props.value).toBe('Station');
 });
+test('automatic pickup shows the neighbourhood and city using only rounded coordinates', async () => {
+  jest.spyOn(PermissionsAndroid, 'check').mockResolvedValue(true);
+  jest.mocked(Location.getLastKnownPositionAsync).mockResolvedValueOnce({
+    coords: { latitude: 12.97841, longitude: 77.64013 },
+  } as Location.LocationObject);
+  jest.mocked(Location.reverseGeocodeAsync).mockResolvedValueOnce([
+    { district: 'Indiranagar', city: 'Bengaluru', streetNumber: '15' } as Location.LocationGeocodedAddress,
+  ]);
+  await mount(<Book />, async () => ({}));
+  expect(Location.reverseGeocodeAsync).toHaveBeenCalledWith({ latitude: 12.98, longitude: 77.64 });
+  expect(tree.root.findAllByType(Field).find((f) => f.props.label === 'Pickup')!.props.value)
+    .toBe('Indiranagar, Bengaluru');
+});
+
+test('missing system and online place names leave a usable approximate pickup', async () => {
+  jest.spyOn(PermissionsAndroid, 'check').mockResolvedValue(true);
+  jest.mocked(Location.getLastKnownPositionAsync).mockResolvedValueOnce({
+    coords: { latitude: -33.8694, longitude: 151.2099 },
+  } as Location.LocationObject);
+  jest.mocked(Location.reverseGeocodeAsync).mockRejectedValueOnce(Error('No system geocoder'));
+  const request = jest.spyOn(globalThis, 'fetch').mockRejectedValueOnce(Error('Offline'));
+  await mount(<Book />, async () => ({}));
+  const url = new URL(String(request.mock.calls[0][0]));
+  expect(url.pathname).toContain('/reverse');
+  expect([url.searchParams.get('lat'), url.searchParams.get('lon')]).toEqual(['-33.87', '151.21']);
+  expect(tree.root.findAllByType(Field).find((f) => f.props.label === 'Pickup')!.props.value)
+    .toBe('-33.87, 151.21');
+});
+
+test('editing the pickup during reverse geocoding preserves the rider’s chosen stop', async () => {
+  jest.spyOn(PermissionsAndroid, 'check').mockResolvedValue(true);
+  jest.mocked(Location.getLastKnownPositionAsync).mockResolvedValueOnce({
+    coords: { latitude: 12.97, longitude: 77.59 },
+  } as Location.LocationObject);
+  let resolveName!: (value: Location.LocationGeocodedAddress[]) => void;
+  jest.mocked(Location.reverseGeocodeAsync).mockImplementationOnce(() => new Promise((done) => { resolveName = done; }));
+  await mount(<Book />, async () => ({}));
+  const pickup = () => tree.root.findAllByType(Field).find((f) => f.props.label === 'Pickup')!;
+  await act(async () => pickup().props.onChangeText('Library gate'));
+  await act(async () => resolveName([{ city: 'Bengaluru' } as Location.LocationGeocodedAddress]));
+  expect(pickup().props.value).toBe('Library gate');
+});
+
 test('a late location fix cannot replace the pickup a rider typed', async () => {
   jest.spyOn(PermissionsAndroid, 'check').mockResolvedValue(true);
   let resolve!: (p: Location.LocationObject) => void;
@@ -280,7 +324,7 @@ test('repeat a private route with a fitting vehicle and retry a lost template sa
   await act(async () => button('Save weekly schedule').props.onPress());
   expect(writes[0]).toEqual(writes[1]);
   expect(writes[0]).toMatchObject({ circle_id: 'circle', vehicle_id: 'fit', timezone: 'Asia/Kolkata', weekdays: [0, 1, 2, 3, 4] });
-  expect(ctx.open).toHaveBeenCalledWith({ tab: 'Recurring' });
+  expect(ctx.open).toHaveBeenCalledWith({ screen: 'recurring' }, 'Trips');
 });
 
 test('weekly planning uses the materialize endpoint and shows when all upcoming rides already exist', async () => {

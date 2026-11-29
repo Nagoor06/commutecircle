@@ -65,9 +65,11 @@ export type Vehicle = {
   seat_capacity: number;
 };
 export type Eligibility = { driver_status: string; can_offer: boolean; vehicles: Vehicle[] };
-export type Tab = 'Book' | 'Offer' | 'Trips' | 'Circles' | 'Inbox' | 'Profile' | 'Recurring';
+export type Tab = 'Book' | 'Offer' | 'Trips' | 'Circles' | 'Inbox';
 export type Route =
   | { tab: Tab }
+  | { screen: 'profile' }
+  | { screen: 'recurring' }
   | { screen: 'ride'; id: string; board: number; alight: number }
   | { screen: 'repeat'; id: string }
   | { screen: 'chat'; journey: string; ticket: string }

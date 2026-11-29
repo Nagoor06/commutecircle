@@ -4,6 +4,7 @@ type GeoFeature = {
   geometry?: { coordinates?: number[] };
   properties?: { name?: string; city?: string; state?: string; country?: string; street?: string };
 };
+export const placeSearchUrl = 'https://photon.komoot.io/api/';
 export type Suggestion = Place & Point & { area: string };
 
 function coordinates(name: string): Point | undefined {
@@ -32,7 +33,7 @@ export async function suggestions(text: string, near: Point | undefined, signal:
     params.set('zoom', '10');
   }
   const result = await jsonRequest<{ features: GeoFeature[] }>(
-    'https://photon.komoot.io/api/?' + params,
+    placeSearchUrl + '?' + params,
     { signal, timeout: 5500 },
   );
   const points: Suggestion[] = [];
