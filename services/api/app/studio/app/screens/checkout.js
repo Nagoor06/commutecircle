@@ -68,7 +68,7 @@ export async function mount(ctx) {
       state = held ? 'held' : t.state === 'held' ? 'expired' : t.state;
     const progress = ticketProgress(j, {...t, state});
     displayedProgress = JSON.stringify(progress);
-    root.innerHTML = back('#/trips', 'My trips') + head('Passenger / ' + (held ? 'Checkout' : 'Receipt'),
+    root.innerHTML = back(ctx.query.get('when') === 'history' ? '#/trips?view=riding&when=history' : '#/trips', 'My trips') + head('Passenger / ' + (held ? 'Checkout' : 'Receipt'),
         held ? 'Review your booking' : progress.label || 'Reservation') +
       `<div class="checkout-layout"><section class="ticket-sheet"><div class="ticket-head"><span class="eyebrow"><i></i> CommuteCircle ticket</span><b class="pill">${esc(progress.label||state)}</b></div>
       <div class="ticket-route"><span class="point-key">A</span><h2>${esc(j.stops[t.board].name)}</h2><span class="point-key dropoff">B</span><h2>${esc(j.stops[t.alight].name)}</h2></div>

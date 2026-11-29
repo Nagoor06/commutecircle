@@ -6,28 +6,38 @@ export const coordinatePlace = point => ({...point,
   name:point.lat.toFixed(5)+', '+point.lon.toFixed(5),
   area:'Selected meeting point · address unavailable. Check the exact pin.'});
 
-export async function reversePlace(point, {geocoder, signal}) {
-  const fallback = coordinatePlace(point);
-  if (!geocoder || !finitePlace(point)) return fallback;
-  const url = new URL(geocoder);
-  if (!/\/api\/?$/.test(url.pathname)) return fallback;
-  url.pathname = url.pathname.replace(/\/api\/?$/, '/reverse');
-  url.search = new URLSearchParams({lat:point.lat,lon:point.lon,radius:'1',limit:'1',lang:'en'});
-  const k = url.href;
+// Callers pass rounded coordinates for device areas and the selected pin for map edits.
+async function reverseMatch(point, {geocoder, signal}) {
+  if (!geocoder || !finitePlace(point)) return null;
   try {
-    let match = cache.get(k);
+    const url = new URL(geocoder);
+    if (!/\/api\/?$/.test(url.pathname)) return null;
+    url.pathname = url.pathname.replace(/\/api\/?$/, '/reverse');
+    url.search = new URLSearchParams({lat:point.lat,lon:point.lon,radius:'1',limit:'1',lang:'en'});
+    const key = url.href;
+    let match = cache.get(key);
     if (!match) {
-      match = (await requestPlaces(url,signal))[0];
-      if (match) remember(cache,k,match);
+      match = (await requestPlaces(url, signal))[0];
+      if (match) remember(cache, key, match);
     }
-    if (!match || distance(point,match)>1000) return fallback;
-    const near = distance(point,match)>75;
-    return {...point,name:(near?'Near ':'')+match.name.slice(0,near?75:80),
-      area:[match.area,'Pin stays exactly where you placed it'].filter(Boolean).join(' · ')};
-  } catch (e) {
-    if (signal?.aborted) throw e;
-    return fallback;
+    return match && distance(point, match) <= 1000 ? match : null;
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    return null;
   }
+}
+
+export async function deviceAreaName(point, options) {
+  const match = await reverseMatch(point, options);
+  return match?.areaName || (match ? 'Near ' + match.name.slice(0, 75) : '');
+}
+
+export async function reversePlace(point, options) {
+  const match = await reverseMatch(point, options);
+  if (!match) return coordinatePlace(point);
+  const near = distance(point,match)>75;
+  return {...point,name:(near?'Near ':'')+match.name.slice(0,near?75:80),
+    area:[match.area,'Pin stays exactly where you placed it'].filter(Boolean).join(' · ')};
 }
 
 // A slow lookup must never rename a newer selection or move its coordinates.

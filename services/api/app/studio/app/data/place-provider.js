@@ -9,6 +9,8 @@ export function providerPlace(feature) {
   const countryCode = String(p.countrycode || (String(p.country).trim().toLowerCase()==='india' ? 'IN' : '')).trim().toUpperCase();
   const place = {name, area, countryCode, city:p.city || '', state:p.state || '', lon:c[0], lat:c[1], locality:
     p.osm_key === 'place' && ['city','town','village','municipality'].includes(p.osm_value)};
+  const neighborhood = p.locality || p.district || (place.locality ? name : '');
+  place.areaName = [...new Set([neighborhood, p.city].filter(Boolean))].join(', ').slice(0, 80);
   return name && finitePlace(place) ? place : null;
 }
 
