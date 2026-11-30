@@ -136,7 +136,7 @@ test('drivers can turn a detected pickup into a named boarding stop before publi
   await page.locator('.stop-list').getByText('Town station',{exact:true}).waitFor();
 });
 
-test('a delayed area name cannot overwrite a manual choice and offline fallback keeps the rounded fix',async t=>{
+test('focusing pickup cancels a pending area name before the first keystroke; offline retry keeps the rounded fix',async t=>{
   const context=await (await browserFor(t)).newContext({geolocation:locationFix,permissions:['geolocation']});
   await context.route(/^https:/,r=>r.abort());
   await context.route('**/assets/stations/nearby.json',r=>r.fulfill({json:[]}));
@@ -155,9 +155,11 @@ test('a delayed area name cannot overwrite a manual choice and offline fallback 
   await page.goto(base+'/studio/#/book');
   await requested;
   const completed=page.waitForEvent('requestfailed',r=>r.url().includes('/reverse?'));
-  await pickup(page).fill('Library entrance');
+  await pickup(page).focus();
   release();late=false;
   await completed;
+  assert.equal(await pickup(page).inputValue(),'');
+  await page.keyboard.insertText('Library entrance');
   assert.equal(await pickup(page).inputValue(),'Library entrance');
   await pickup(page).press('Tab');
   await locate(page).click();
