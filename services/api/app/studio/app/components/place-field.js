@@ -30,7 +30,7 @@ export function attachField(node, {
   initial,
   update,
   onDraft,
-  onNearby,
+  onInteract,
   info,
   signal,
   geocoder,
@@ -154,6 +154,7 @@ export function attachField(node, {
     }, 360);
   }
   input.onfocus = () => {
+    onInteract?.();
     input.select();
     search(false)
   };
@@ -192,7 +193,7 @@ export function attachField(node, {
     signal
   });
   node.querySelector('[data-gps]').onclick = () => {
-    onNearby?.();
+    onInteract?.();
     invalidate();
     const id = generation;
     if (!navigator.geolocation) {

@@ -63,7 +63,7 @@ export async function mount({root, state, api, auth, geocoder, go, signal}) {
   }
   root.querySelectorAll('[data-field]').forEach((el, i) => fields.push(attachField(el, {
     initial:points[i], anchor:() => points[1-i], update:p => set(i, p),
-    onNearby:() => { if (i === 0) locator?.cancel(); },
+    onInteract:() => { if (i === 0) locator?.cancel(); },
     onDraft:() => {
       if (i === 0) locator?.cancel();
       try { points[i] = fields[i].value(); } catch { points[i] = {name:''}; }
