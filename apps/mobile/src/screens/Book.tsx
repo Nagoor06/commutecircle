@@ -107,6 +107,7 @@ export function Book() {
         <LocationField
           label="Pickup"
           place={pickup.point}
+          onFocus={pickup.beginEdit}
           onChange={(p) => {
             pickup.manual(p);
             setQuery(null);

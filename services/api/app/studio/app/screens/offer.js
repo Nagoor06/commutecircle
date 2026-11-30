@@ -127,7 +127,7 @@ export async function mount(ctx){
       input.required=true;input.maxLength=80;input.dataset.value='name';
       const field=attachField(node,{initial:{...d.stops[i]},geocoder,signal:rowScope.signal,info:m=>notice(root,m),
         anchor:()=>d.stops[i ? i-1 : 1],
-        onNearby:()=>{if(i===0)locator?.cancel();},
+        onInteract:()=>{if(i===0)locator?.cancel();},
         onDraft:restored=>{if(i===0)locator?.cancel();if(restored)setStop(i,restored);},update:place=>{
           if(i===0)locator?.cancel();
           setStop(i,place);

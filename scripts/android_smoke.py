@@ -182,7 +182,8 @@ def main():
         adb("shell", "am", "force-stop", PACKAGE)
         launch()
         wait_until("online-cold-launch", booking)
-        print(json.dumps({"offline_launch": "passed", "map_pin": "passed", "drawer": "passed",
+        print(json.dumps({"offline_launch": "passed", "map_pin": "passed", "five_tabs": "passed",
+                          "profile_return": "passed", "recurring_return": "passed", "pickup_retained": True,
                           "native_inbox": "passed", "back": "passed", "reopen": "passed",
                           "online_launch": "passed", "online_street_tiles": "rendered",
                           "map_reconnected_without_tap": True, "driving_route": driving}))

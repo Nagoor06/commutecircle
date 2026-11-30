@@ -10,11 +10,13 @@ export function LocationField({
   label,
   place,
   onChange,
+  onFocus,
   bias,
 }: {
   label: string;
   place: Place;
   onChange: (p: Place) => void;
+  onFocus?: () => void;
   bias?: Point;
 }) {
   const [editing, setEditing] = useState(false);
@@ -54,6 +56,7 @@ export function LocationField({
       <Field
         label={label}
         value={place.name}
+        onFocus={onFocus}
         maxLength={80}
         placeholder="Search for a city or public place"
         onChangeText={(name) => {
@@ -108,12 +111,15 @@ export function usePickup(auto: boolean) {
   const generation = useRef(0);
   const lookup = useRef<AbortController | null>(null);
   const chosen = useRef(false);
-  const manual = (p: Place) => {
+  const beginEdit = () => {
     generation.current++;
     lookup.current?.abort();
     chosen.current = true;
-    setPoint(p);
     setHint('');
+  };
+  const manual = (p: Place) => {
+    beginEdit();
+    setPoint(p);
   };
   async function locate(ask: boolean) {
     lookup.current?.abort();
@@ -173,6 +179,7 @@ export function usePickup(auto: boolean) {
   }, [auto]);
   return {
     point,
+    beginEdit,
     manual,
     area,
     control: (

@@ -273,7 +273,7 @@ test('missing system and online place names leave a usable approximate pickup', 
     .toBe('-33.87, 151.21');
 });
 
-test('editing the pickup during reverse geocoding preserves the rider’s chosen stop', async () => {
+test('focusing pickup before the first keystroke preserves the rider’s choice if geocoding finishes', async () => {
   jest.spyOn(PermissionsAndroid, 'check').mockResolvedValue(true);
   jest.mocked(Location.getLastKnownPositionAsync).mockResolvedValueOnce({
     coords: { latitude: 12.97, longitude: 77.59 },
@@ -282,8 +282,10 @@ test('editing the pickup during reverse geocoding preserves the rider’s chosen
   jest.mocked(Location.reverseGeocodeAsync).mockImplementationOnce(() => new Promise((done) => { resolveName = done; }));
   await mount(<Book />, async () => ({}));
   const pickup = () => tree.root.findAllByType(Field).find((f) => f.props.label === 'Pickup')!;
-  await act(async () => pickup().props.onChangeText('Library gate'));
+  await act(async () => pickup().props.onFocus());
   await act(async () => resolveName([{ city: 'Bengaluru' } as Location.LocationGeocodedAddress]));
+  expect(pickup().props.value).toBe('');
+  await act(async () => pickup().props.onChangeText('Library gate'));
   expect(pickup().props.value).toBe('Library gate');
 });
 
