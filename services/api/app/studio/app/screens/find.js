@@ -93,7 +93,7 @@ export async function mount({root, state, api, auth, geocoder, go, signal}) {
       const item = document.createElement(complete ? 'a' : 'button');
       item.className = 'match-chip';
       item.textContent = a.name+' → '+b.name+' · '+clock(pickupAt(j,board))+' · '+money(fare(j,board,alight));
-      if (complete) item.href = rideHref(j.id, board, alight);
+      if (complete) item.href = rideHref(j.id, board, alight) + '&from=book';
       else {
         item.type = 'button';
         item.onclick = () => useRoute(stopFromPlace(a), stopFromPlace(b));
@@ -161,13 +161,8 @@ export async function mount({root, state, api, auth, geocoder, go, signal}) {
     else showCommute(state.commute);
   }
   locator = bindPickupLocation(root, {
-    signal, auto:!points[0].name,
-    apply:point => set(0, point),
-    describe:(point, text) => {
-      if (points[0] !== point) return;
-      point.area = text;
-      fields[0].describe(text);
-    }
+    signal, geocoder, auto:!points[0].name,
+    apply:point => set(0, point)
   });
   scheduleMatches();
   map = await attachMap(root.querySelector('.atlas'), {points:() => points, change:set, signal, geocoder});

@@ -205,8 +205,6 @@ export function attachField(node, {
     }) => {
       if (signal.aborted || id !== generation) return;
       const p = {
-        name: 'Current location',
-        area: 'Select to display this point on the map',
         lat: coords.latitude,
         lon: coords.longitude
       };
@@ -250,7 +248,6 @@ export function attachField(node, {
   return {
     set,
     value,
-    close,
-    describe(text) { sub.textContent = text; }
+    close
   };
 }

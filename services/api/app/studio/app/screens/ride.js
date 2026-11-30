@@ -48,7 +48,11 @@ export async function mount(ctx) {
     b = j.stops.length - 1
   }
   const options = stops => stops.map((s, i) => `<option value="${i}">${esc(s.name)}</option>`).join('');
-  root.innerHTML = back('#/results', 'Available rides') + `<header class="page-head"><div class="eyebrow"><i></i> Ride details</div><h1 class="route-h1">${esc(j.stops[0].name)} <span>→</span> ${esc(j.stops.at(-1).name)}</h1><p>${esc(day(j.departure))} · ${j.owner?'Your offer':'Shared ride'}</p></header>
+  const entryPoint = query.get('from');
+  const returnLink = entryPoint === 'trips' ? back('#/trips?view=driving&when=' +
+    (query.get('when') === 'history' ? 'history' : 'upcoming'), 'My trips') :
+    entryPoint === 'book' ? back('#/book', 'Back to planner') : back('#/results', 'Available rides');
+  root.innerHTML = returnLink + `<header class="page-head"><div class="eyebrow"><i></i> Ride details</div><h1 class="route-h1">${esc(j.stops[0].name)} <span>→</span> ${esc(j.stops.at(-1).name)}</h1><p>${esc(day(j.departure))} · ${j.owner?'Your offer':'Shared ride'}</p></header>
     <div class="details-grid"><div class="stack"><section class="panel"><div class="panel-cap">${icon('route')} Itinerary</div><div data-timeline></div></section>
     ${vehicleBlock(j)}</div>
     <aside class="panel booking-summary"><div class="section-index"><span class="index-dot"></span> Your segment</div><h2>Reserve a seat</h2>

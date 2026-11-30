@@ -39,7 +39,7 @@ test('fresh and older planners detect the pickup, keep the destination empty, an
   const page=await context.newPage();
   await page.goto(base+'/studio/#/book');
   await page.getByText('Approximate pickup area near Nearby railway station',{exact:true}).waitFor();
-  assert.equal(await pickup(page).inputValue(),'Current location');
+  assert.equal(await pickup(page).inputValue(),'Near Nearby railway station');
   assert.equal(await dropoff(page).inputValue(),'');
   assert.equal(await page.locator('[aria-label="Move drop-off pin"]').count(),0);
   await page.locator('[data-matches] button').filter({hasText:'Central bus stop → Library stop'}).click();
@@ -115,7 +115,7 @@ test('drivers can turn a detected pickup into a named boarding stop before publi
   const places=page.getByRole('combobox',{name:'Meeting place',exact:true});
   const publicStop=page.getByRole('button',{name:'Use Town station',exact:true});
   await publicStop.waitFor();
-  assert.equal(await places.first().inputValue(),'Current location');
+  assert.equal(await places.first().inputValue(),'Near Town station');
   assert.equal(await places.last().inputValue(),'');
   const time=page.getByLabel('Departure · local time');
   assert.equal(await time.inputValue(),'');
@@ -134,4 +134,33 @@ test('drivers can turn a detected pickup into a named boarding stop before publi
   await page.getByRole('button',{name:'Review ride'}).click();
   await page.getByRole('heading',{name:'Review your ride'}).waitFor();
   await page.locator('.stop-list').getByText('Town station',{exact:true}).waitFor();
+});
+
+test('a delayed area name cannot overwrite a manual choice and offline fallback keeps the rounded fix',async t=>{
+  const context=await (await browserFor(t)).newContext({geolocation:locationFix,permissions:['geolocation']});
+  await context.route(/^https:/,r=>r.abort());
+  await context.route('**/assets/stations/nearby.json',r=>r.fulfill({json:[]}));
+  let started,release,late=true;
+  const requested=new Promise(resolve=>{started=resolve;});
+  const wait=new Promise(resolve=>{release=resolve;});
+  await context.route('**/reverse?**',async r=>{
+    const url=new URL(r.request().url());
+    assert.equal(url.searchParams.get('lat'),'11.02');
+    assert.equal(url.searchParams.get('lon'),'76.96');
+    if(!late)return r.fulfill({json:{features:[]}});
+    started();await wait;
+    await r.fulfill({json:{features:[{properties:{city:'Coimbatore'},geometry:{coordinates:[76.96,11.02]}}]}}).catch(()=>{});
+  });
+  const page=await context.newPage();
+  await page.goto(base+'/studio/#/book');
+  await requested;
+  const completed=page.waitForEvent('requestfailed',r=>r.url().includes('/reverse?'));
+  await pickup(page).fill('Library entrance');
+  release();late=false;
+  await completed;
+  assert.equal(await pickup(page).inputValue(),'Library entrance');
+  await pickup(page).press('Tab');
+  await locate(page).click();
+  await page.getByText('Place name unavailable · approximate pickup coordinates',{exact:true}).waitFor();
+  assert.equal(await pickup(page).inputValue(),'11.02, 76.96');
 });

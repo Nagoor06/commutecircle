@@ -23,14 +23,13 @@ const items = [
   ['offer', 'car', 'Offer a ride'],
   ['trips', 'ticket', 'My trips'],
   ['circles', 'users', 'My Circles'],
-  ['messages', 'message', 'Messages'],
-  ['profile', 'user', 'Profile'],
-  ['help', 'help', 'Help']
+  ['messages', 'message', 'Messages']
 ];
 const shortNames={find:'Book',offer:'Offer',trips:'Trips',circles:'Circles',messages:'Inbox'};
 document.querySelector('.primary-nav').innerHTML = items.map(([route, symbol, title]) =>
   `<a href="#/${route==='find'?'book':route}" data-nav="${route}" aria-label="${title}">${icon(symbol,18)}<span class="nav-full">${title}</span><span class="nav-short" aria-hidden="true">${shortNames[route]||title}</span></a>`
   ).join('');
+document.querySelector('.profile-shortcut').innerHTML = icon('user', 18) + '<span>Profile</span>';
 let settings = {};
 try {
   settings = await readJson(new URL('app-settings.json', document.baseURI), {

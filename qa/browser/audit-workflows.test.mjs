@@ -116,7 +116,11 @@ test('location search shows local and international matches in distance order wi
   await context.route('**/assets/stations/*.json',r=>r.fulfill({json:[]}));
   const queries=[];
   await context.route('https://photon.komoot.io/**',r=>{
-    queries.push(new URL(r.request().url()));
+    const url = new URL(r.request().url());
+    if (url.pathname === '/reverse') return r.fulfill({json:{features:[{
+      geometry:{coordinates:[77.59,12.97]},properties:{district:'Sampangi Rama Nagar',city:'Bengaluru'}
+    }]}});
+    queries.push(url);
     const point=(name,lat,lon,countrycode)=>({properties:{name,countrycode},geometry:{coordinates:[lon,lat]}});
     return r.fulfill({json:{features:[
       point('Central Delhi',28.61,77.20,'IN'),point('Central Mysuru',12.30,76.64,'IN'),point('Central Bengaluru',12.98,77.60,'IN'),
@@ -125,7 +129,7 @@ test('location search shows local and international matches in distance order wi
   });
   const page=await context.newPage();page.setDefaultTimeout(10000);
   await page.goto(base+'/studio/#/book');
-  await page.waitForFunction(()=>document.querySelector('[aria-label=Pickup]')?.value==='Current location');
+  await page.waitForFunction(()=>document.querySelector('[aria-label=Pickup]')?.value==='Sampangi Rama Nagar, Bengaluru');
   await page.getByRole('combobox',{name:'Pickup',exact:true}).fill('Central');
   await page.getByRole('option',{name:/Central Bengaluru/}).waitFor();
   await page.getByRole('option',{name:/Central Delhi/}).waitFor();
