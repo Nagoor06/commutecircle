@@ -13,11 +13,8 @@ export async function mount({root, state, api, auth, geocoder, go, signal}) {
   if (!state.date || state.date < dateInput()) state.date = dateInput();
   let filters = {...(state.query || {}), prefer_commute:auth.signed};
   delete filters.origin; delete filters.destination; delete filters.after; delete filters.before; delete filters.offset;
-  root.innerHTML = `<header class="booking-hero"><div class="hero-copy">
-      <h1>Book a <em>ride</em></h1><p>Choose your stops and find a seat on a commute already going your way.</p></div>
-      <span class="hero-calendar">${icon('calendar',17)} ${esc(new Intl.DateTimeFormat(undefined,{weekday:'short',day:'numeric',month:'short'}).format(new Date()))}</span></header>
-     <div class="find-layout"><section class="planner-card">
-      <div class="form-title"><h2>Where are you headed?</h2></div>
+  root.innerHTML = `<header class="booking-hero"><h1>Book a <em>ride</em></h1></header>
+     <div class="find-layout"><section class="planner-card" aria-label="Ride search">
       <div class="stop-stack">${fieldMarkup(0,points[0])}<button class="swap-btn" data-swap aria-label="Swap pickup and drop-off">${icon('swap',16)}</button>${fieldMarkup(1,points[1])}</div>
       ${pickupLocationControl()}
       <div class="planner-options"><label class="date-row"><span>Travel date</span><input type="date" aria-label="Travel date" min="${dateInput()}" value="${esc(state.date)}" required></label>
@@ -26,8 +23,9 @@ export async function mount({root, state, api, auth, geocoder, go, signal}) {
       <div data-notice role="status" hidden></div>
       <button data-find class="btn primary wide">${icon('search')} View matching rides ${icon('arrow')}</button>
       <button data-browse class="browse-all">Browse rides on this date ${icon('chevron',14)}</button>
-    </section>${mapFrame()}</div>
+    </section>
     <section class="auto-results" aria-label="Matching rides" aria-live="polite"><div class="auto-heading"><h2 data-match-heading>Available rides</h2><span data-match-count></span></div><div data-matches></div></section>
+    ${mapFrame()}</div>
     <a class="commute-shortcut" href="#/profile">${icon('pin',18)} Set up my saved commute ${icon('arrow',16)}</a>`;
 
   const fields = [];

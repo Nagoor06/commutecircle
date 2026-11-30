@@ -11,6 +11,11 @@ import { Button, Card, Field, Feedback, Heading, LoadState, s } from '../ui';
 import { Circle, Eligibility, Journey, Place, Point, when } from '../types';
 
 export function Offer() {
+  const [draft, setDraft] = useState(0);
+  return <OfferForm key={draft} onPublished={() => setDraft((previous) => previous + 1)} />;
+}
+
+function OfferForm({ onPublished }: { onPublished: () => void }) {
   const { api, open } = useMobile();
   const load = useCallback(
     async (signal: AbortSignal) => {
@@ -100,6 +105,7 @@ export function Offer() {
       method: 'POST',
       body: { ...data, offer_id: pending.current.id },
     });
+    onPublished();
     open({ screen: 'ride', id: j.id, board: 0, alight: j.stops.length - 1 }, 'Trips');
   }
   return (

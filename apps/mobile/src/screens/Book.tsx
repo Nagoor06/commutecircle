@@ -97,12 +97,6 @@ export function Book() {
   return (
     <View style={s.screen}>
       <Heading city="Book">Book a ride</Heading>
-      <RouteMap stops={[pickup.point, destination]} onSetStop={(end, p) => {
-        if (end === 'pickup') pickup.manual(p);
-        else setDestination(p);
-        setQuery(null);
-        setError('');
-      }} />
       <Card>
         <LocationField
           label="Pickup"
@@ -114,7 +108,6 @@ export function Book() {
           }}
           bias={pickup.area}
         />
-        {pickup.control}
         <LocationField
           label="Drop-off"
           place={destination}
@@ -124,11 +117,18 @@ export function Book() {
           }}
           bias={bias}
         />
+        {pickup.control}
         <Feedback message={error} />
         <Button title="Find rides" onPress={() => search()} />
         <Button title="Browse all rides" secondary onPress={() => search(true)} />
       </Card>
       {query && <Results key={generation} query={query} />}
+      <RouteMap stops={[pickup.point, destination]} onSetStop={(end, p) => {
+        if (end === 'pickup') pickup.manual(p);
+        else setDestination(p);
+        setQuery(null);
+        setError('');
+      }} />
     </View>
   );
 }

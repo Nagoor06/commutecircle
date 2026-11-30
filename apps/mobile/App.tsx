@@ -69,6 +69,21 @@ function Screen({ route, signed }: { route: Route; signed: boolean }) {
       return <Circles />;
   }
 }
+
+function RoutePage({ route, signed, visible }: { route: Route; signed: boolean; visible: boolean }) {
+  const [visited, setVisited] = useState(visible);
+  useEffect(() => { if (visible) setVisited(true); }, [visible]);
+  if (!visible && !visited) return null;
+  return (
+    <Activity mode={visible ? 'visible' : 'hidden'}>
+      <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+        contentContainerStyle={styles.page}>
+        <Screen route={route} signed={signed} />
+      </ScrollView>
+    </Activity>
+  );
+}
+
 function Shell() {
   const state = useSyncExternalStore(session.subscribe, session.snapshot);
   const [stack, setStack] = useState<Route[]>([{ tab: 'Book' }]),
@@ -178,14 +193,13 @@ function Shell() {
             onCount={setCount}
           />
         )}
-        {stack.map((entry, index) => (
-          <Activity key={state.accountGeneration + ':' + index + ':' + JSON.stringify(entry)}
-            mode={index === stack.length - 1 ? 'visible' : 'hidden'}>
-            <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-              contentContainerStyle={styles.page}>
-              <Screen route={entry} signed={state.signed} />
-            </ScrollView>
-          </Activity>
+        {tabs.filter((name) => name === tab || name === 'Book' || name === 'Offer').map((name) => (
+          <RoutePage key={state.accountGeneration + ':' + name} route={{ tab: name }} signed={state.signed}
+            visible={'tab' in route && route.tab === name} />
+        ))}
+        {stack.slice(1).map((entry, index) => (
+          <RoutePage key={state.accountGeneration + ':' + index + ':' + JSON.stringify(entry)}
+            route={entry} signed={state.signed} visible={entry === route} />
         ))}
         <View accessibilityRole="tablist" style={styles.tabs}>
           {tabs.map((name) => (

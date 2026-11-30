@@ -55,6 +55,26 @@ def named(nodes, name):
     return next((n for n in nodes if label(n) == name), None)
 
 
+def input_field(nodes, name):
+    return next((n for n in nodes if n.get("class") == "android.widget.EditText"
+                 and n.get("content-desc") == name), None)
+
+
+def visible_in_page(nodes, node):
+    profile, tab = named(nodes, "Open profile"), named(nodes, "Book")
+    if node is None or profile is None or tab is None:
+        return False
+    _, top, _, bottom = map(int, re.findall(r"-?\d+", node.get("bounds")))
+    header_bottom = int(re.findall(r"-?\d+", profile.get("bounds"))[3])
+    tabs_top = int(re.findall(r"-?\d+", tab.get("bounds"))[1])
+    return header_bottom <= top and top + 88 <= bottom <= tabs_top
+
+
+def scroll_planner(down):
+    start, end = ("1180", "490") if down else ("490", "1180")
+    adb("shell", "input", "swipe", "20", start, "20", end, "300")
+
+
 def tap(node):
     if node is None:
         raise AssertionError("Expected a visible tap target")
@@ -72,6 +92,10 @@ def tap_stable(name):
     def settled(nodes):
         nonlocal last
         node = named(nodes, name)
+        if not visible_in_page(nodes, node):
+            scroll_planner(down=True)
+            last = None
+            return False
         bounds = node.get("bounds") if node is not None and node.get("clickable") == "true" else None
         ready = bool(bounds and bounds == last)
         last = bounds
@@ -84,13 +108,13 @@ def tap_stable(name):
 def enter_stop(label_text, coords):
     for _ in range(4):
         nodes = snapshot("locating-field")
-        field = next((n for n in nodes if n.get("class") == "android.widget.EditText"
-                      and n.get("content-desc") == label_text), None)
+        field = input_field(nodes, label_text)
         # Android may include clipped edit fields in the tree with inverted or zero-height bounds.
         if field is not None:
             _, y1, _, y2 = map(int, re.findall(r"\d+", field.get("bounds")))
         if field is not None and y2 - y1 >= 30:
             tap(field)
+            adb("shell", "input", "keycombination", "KEYCODE_CTRL_LEFT", "KEYCODE_A")
             adb("shell", "input", "text", coords)
             adb("shell", "input", "keyevent", "KEYCODE_BACK")
             return
@@ -124,7 +148,9 @@ def main():
         assert adb("shell", "settings", "get", "global", "airplane_mode_on") == "1"
         adb("shell", "am", "force-stop", PACKAGE)
         launch()
-        nodes = wait_until("offline-cold-launch", booking)
+        nodes = wait_until("offline-cold-launch", lambda ns: booking(ns)
+                           and all(visible_in_page(ns, input_field(ns, name)) for name in ("Pickup", "Drop-off"))
+                           and visible_in_page(ns, named(ns, "Find rides")))
         tab_names = ("Book", "Offer", "Trips", "Circles", "Inbox")
         tabs = [named(nodes, tab) for tab in tab_names]
         assert all(tab is not None for tab in tabs)
@@ -138,8 +164,10 @@ def main():
         tap(map_surface(nodes))
         nodes = wait_until("offline-pin", lambda ns: any("Selected pin" in label(n) for n in ns))
         tap(named(nodes, "Set pickup"))
+        scroll_planner(down=False)
         nodes = wait_until("pickup-from-map", lambda ns: any(n.get("class") == "android.widget.EditText"
                            and re.match(r"-?\d+\.\d+, -?\d+\.\d+", n.get("text") or "") for n in ns))
+        pickup = input_field(nodes, "Pickup").get("text")
         tap(named(nodes, "Open profile"))
         nodes = wait_until("booking-profile", lambda ns: any("commuter profile" in label(n) for n in ns))
         tap(named(nodes, "Back"))
@@ -162,15 +190,16 @@ def main():
         tap(named(nodes, "Inbox"))
         wait_until("offline-inbox", lambda ns: any("private booking conversations" in label(n) for n in ns))
         adb("shell", "input", "keyevent", "KEYCODE_BACK")
-        wait_until("back-to-booking", booking)
+        wait_until("back-to-booking", lambda ns: booking(ns) and input_field(ns, "Pickup") is not None
+                   and input_field(ns, "Pickup").get("text") == pickup)
         adb("shell", "input", "keyevent", "KEYCODE_HOME")
         launch()
         wait_until("reopened", booking)
         # Real public coordinates in Bengaluru, entered offline. The route service receives only these fixtures.
         enter_stop("Pickup", "12.9756,77.6068")
         enter_stop("Drop-off", "12.9840,77.6083")
-        for _ in range(3):
-            adb("shell", "input", "swipe", "340", "540", "340", "1260", "300")
+        scroll_planner(down=True)
+        scroll_planner(down=True)
         wait_until("offline-city-route", lambda ns: any("Dashed line connects stops" in label(n) for n in ns))
         adb("shell", "cmd", "connectivity", "airplane-mode", "disable")
         adb("shell", "svc", "wifi", "enable")

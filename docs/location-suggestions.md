@@ -16,8 +16,8 @@ public stops. Without a reference, an empty field waits for a place name or a
 location request. Typing is debounced by 360 ms; obsolete requests are aborted
 and generation checks reject replies from older queries.
 
-Search requests country code IN and rejects foreign or missing-country provider
-results. Location is a bias, never a distance cutoff or bounding box. Matching
+Online search accepts mapped places worldwide, including results without a country
+label. A location reference biases the search toward nearby places. Matching
 online places and offline stations are combined, deduplicated and sorted by
 ascending straight-line distance before the first six are displayed. A match at
 the current area is not discarded. Farther matches remain eligible without an
@@ -28,13 +28,12 @@ coverage and the returned candidate set, not an exhaustive global distance index
 The dropdown uses a short “Nearest matches first” hint when a reference is known.
 It does not show the previous country/radius banner or scope-switch button.
 
-Offline station codes must have a source record identifying an Indian state or
-union territory. Unknown and foreign records are excluded from both the name
-index and nearby catalogue. Coordinate suggestions require a nearby Indian
-reverse-geocoding result; failed verification shows no suggested coordinate pin.
+The bundled station catalogue covers Indian locations with documented state or
+union territory metadata. Typed coordinates work offline throughout the map’s
+supported range. When a pin has no nearby address, its label shows its coordinates.
 
-The cache includes query, provider and location bias. Country verification is
-retained for searches with or without location access. An unavailable online lookup preserves verified local catalogue results.
+The cache includes the query, provider and location bias. If the online lookup
+fails, matching stations from the bundled catalogue remain available.
 
 The dropdown aligns to its field, keeps its action below the scrolling list,
 wraps long addresses and scrolls keyboard-selected options into view. The active

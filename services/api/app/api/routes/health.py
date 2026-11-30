@@ -25,7 +25,9 @@ def ready(request: Request):
                 select(Journey.vehicle, Journey.booking_mode, Journey.circle_id).limit(0)
             )
             connection.execute(
-                select(Ticket.stars, Ticket.travel_state, Ticket.confirmed_at).limit(0)
+                select(
+                    Ticket.stars, Ticket.travel_state, Ticket.confirmed_at, Ticket.guest_name
+                ).limit(0)
             )
     except SQLAlchemyError:
         return JSONResponse(status_code=503, content={"status": "unavailable"})

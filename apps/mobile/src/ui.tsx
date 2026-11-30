@@ -31,7 +31,7 @@ export const s = StyleSheet.create({
     padding: 16,
     gap: 10,
   },
-  cityFrame: { minHeight: 108, borderRadius: 16, backgroundColor: color.navy, padding: 14,
+  cityFrame: { minHeight: 88, borderRadius: 16, backgroundColor: color.navy, padding: 14,
     justifyContent: 'flex-end', alignItems: 'flex-start' },
   cityImage: { borderRadius: 16 },
   cityTitle: { color: color.white, backgroundColor: '#14213DEB', borderRadius: 7, paddingHorizontal: 8, paddingVertical: 3 },
