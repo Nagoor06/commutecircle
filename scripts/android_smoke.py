@@ -62,6 +62,25 @@ def tap(node):
     adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
 
 
+def map_surface(nodes):
+    return next((n for n in nodes if "Map created with MapLibre" in label(n) and n.get("clickable") == "true"), None)
+
+
+def tap_stable(name):
+    last = None
+
+    def settled(nodes):
+        nonlocal last
+        node = named(nodes, name)
+        bounds = node.get("bounds") if node is not None and node.get("clickable") == "true" else None
+        ready = bool(bounds and bounds == last)
+        last = bounds
+        return ready
+
+    nodes = wait_until("ready-to-expand", settled)
+    tap(named(nodes, name))
+
+
 def enter_stop(label_text, coords):
     for _ in range(4):
         nodes = snapshot("locating-field")
@@ -112,9 +131,11 @@ def main():
         bounds = [list(map(int, re.findall(r"\d+", tab.get("bounds")))) for tab in tabs]
         assert len({(top, bottom) for _, top, _, bottom in bounds}) == 1
         assert all(right - left >= 88 for left, _, right, _ in bounds)
-        tap(named(nodes, "Expand route map"))
-        nodes = wait_until("offline-world-map", lambda ns: any("offline overview" in label(n) for n in ns))
-        adb("shell", "input", "tap", "320", "580")
+        tap_stable("Expand route map")
+        nodes = wait_until("offline-world-map", lambda ns: named(ns, "Close map") is not None
+                           and map_surface(ns) is not None
+                           and any("offline overview" in label(n) for n in ns))
+        tap(map_surface(nodes))
         nodes = wait_until("offline-pin", lambda ns: any("Selected pin" in label(n) for n in ns))
         tap(named(nodes, "Set pickup"))
         nodes = wait_until("pickup-from-map", lambda ns: any(n.get("class") == "android.widget.EditText"

@@ -11,7 +11,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { initialWindowMetrics, SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { createClient } from './src/api';
 import { Mobile } from './src/context';
 import { session } from './src/session';
@@ -221,7 +221,7 @@ function Shell() {
 }
 export default function App() {
   return (
-    <SafeAreaProvider>
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       <Shell />
     </SafeAreaProvider>
   );

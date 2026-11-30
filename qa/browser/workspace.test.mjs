@@ -468,12 +468,12 @@ test('five mobile destinations each show their own city illustration and keep Pr
   await page.route(/^https:/,route=>route.abort());
   await page.goto('http://127.0.0.1:8765/studio/#/book');
   const nav=page.getByRole('navigation',{name:'Main navigation'});
-  const pages=[['Book a ride','city-commute'],['Offer a ride','city-offer'],['My trips','city-trips'],
-    ['My Circles','city-circles'],['Messages','city-inbox']];
-  for(const [title,art] of pages){
+  const pages=[['Book a ride','find','city-commute'],['Offer a ride','offer','city-offer'],
+    ['My trips','trips','city-trips'],['My Circles','circles','city-circles'],['Messages','messages','city-inbox']];
+  for(const [title,screen,art] of pages){
     await nav.getByRole('link',{name:title,exact:true}).click();
-    const header=page.locator('#main header').first();
-    await page.locator('#main:not([aria-busy]) header').first().waitFor();
+    const header=page.locator('#main:not([aria-busy]) [data-screen="'+screen+'"] header').first();
+    await header.waitFor();
     assert.equal(await nav.getByRole('link').count(),5);
     assert.equal(await nav.getByRole('link',{name:title,exact:true}).getAttribute('aria-current'),'page');
     const file=await header.evaluate(el=>getComputedStyle(el,'::before').backgroundImage.match(/url\("([^"]+)"\)/)?.[1]);
@@ -484,6 +484,6 @@ test('five mobile destinations each show their own city illustration and keep Pr
   await page.getByRole('banner').getByRole('link',{name:'Profile',exact:true}).click();
   await page.getByRole('heading',{name:'My profile',exact:true}).waitFor();
   await page.goBack();
-  await nav.getByRole('link',{name:'Messages',exact:true}).waitFor();
+  await page.locator('#main:not([aria-busy]) [data-screen="messages"] header').waitFor();
   assert.equal(await nav.getByRole('link',{name:'Messages',exact:true}).getAttribute('aria-current'),'page');
 });
