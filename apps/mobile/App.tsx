@@ -27,7 +27,7 @@ import { Conversation, Inbox } from './src/screens/Inbox';
 import { Offer } from './src/screens/Offer';
 import { Safety } from './src/screens/Safety';
 
-const tabs = ['Book', 'Offer', 'Trips', 'Circles', 'Inbox'] as const;
+const tabs = ['Trips', 'Offer', 'Book', 'Circles', 'Inbox'] as const;
 const tabIcons = {
   Book: require('./assets/tabs/compass.png'),
   Offer: require('./assets/tabs/car.png'),

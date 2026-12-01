@@ -102,7 +102,13 @@ main { padding-top: clamp(18px, 2.3vw, 36px); }
 .invitation-row small { font-size: 12px; }
 @media (min-width:721px) {
   .find-layout .atlas { top: 12px; height: clamp(493px,65vh,582px); }
-  .primary-nav { margin-inline: auto; }
+  .primary-nav { display:grid; grid-template-columns:repeat(5,1fr); margin-inline:auto; }
+  .primary-nav a { justify-content:center; }
+}
+@media (min-width:841px) {
+  .top-inner { display:grid; grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr); }
+  .brand { justify-self:start; }
+  .account-tools { justify-self:end; }
 }
 @media (max-width:720px) {
   .top-inner, main, .footer { width: calc(100% - 26px); }

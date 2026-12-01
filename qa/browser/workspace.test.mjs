@@ -148,13 +148,13 @@ test('driver offer → debounced passenger matches → segment checkout → driv
         if(unavailable){unavailable=false;return route.fulfill({status:503,json:{detail:'Temporarily unavailable'}});}
         return route.continue();
       });
-      await page.getByRole('button',{name:'View matching rides',exact:true}).click();
+      await page.getByRole('button',{name:'Find rides',exact:true}).click();
       await page.getByText('The ride service may be waking up. Retrying automatically (1/2)…',{exact:true}).waitFor();
       await page.locator('.result-list').getByText('₹100',{exact:false}).first().waitFor();
       await page.unroute('**/v1/journeys/search');
       await page.getByRole('link',{name:'Edit search',exact:true}).click();
       await page.getByLabel('Travel date',{exact:true}).fill('2099-01-01');
-      await page.getByRole('button',{name:'View matching rides',exact:true}).click();
+      await page.getByRole('button',{name:'Find rides',exact:true}).click();
       await page.getByRole('heading',{name:'No rides for this search',exact:true}).waitFor();
       await page.getByRole('button',{name:'Show all routes',exact:true}).click();
       await page.getByText('Rides on your selected date',{exact:true}).waitFor();
@@ -468,8 +468,9 @@ test('five mobile destinations each show their own city illustration and keep Pr
   await page.route(/^https:/,route=>route.abort());
   await page.goto('http://127.0.0.1:8765/studio/#/book');
   const nav=page.getByRole('navigation',{name:'Main navigation'});
-  const pages=[['Book a ride','find','city-commute'],['Offer a ride','offer','city-offer'],
-    ['My trips','trips','city-trips'],['My Circles','circles','city-circles'],['Messages','messages','city-inbox']];
+  const pages=[['My trips','trips','city-trips'],['Offer a ride','offer','city-offer'],
+    ['Book a ride','find','city-commute'],['My Circles','circles','city-circles'],['Messages','messages','city-inbox']];
+  assert.deepEqual(await nav.getByRole('link').evaluateAll(links=>links.map(link=>link.getAttribute('aria-label'))),pages.map(([title])=>title));
   for(const [title,screen,art] of pages){
     await nav.getByRole('link',{name:title,exact:true}).click();
     const header=page.locator('#main:not([aria-busy]) [data-screen="'+screen+'"] header').first();
@@ -495,15 +496,18 @@ test('the booking action fits above navigation and the map follows matches on ph
   await page.route(/^https:/,route=>route.abort());
   await page.goto(base+'/studio/#/book');
   await page.getByText('Location access is off.',{exact:false}).waitFor();
-  for (const [width,height] of [[320,640],[390,844],[768,1024],[1024,768],[1440,900]]) {
+  for (const [width,height] of [[320,640],[390,844],[768,1024],[841,768],[1024,768],[1101,800],[1440,900]]) {
     await page.setViewportSize({width,height});
     const layout=await page.evaluate(()=>{
       const rect=selector=>document.querySelector(selector).getBoundingClientRect();
+      const book=rect('.primary-nav [data-nav=find]');
       return {action:rect('[data-find]').bottom,nav:rect('.primary-nav').top,
+        bookCenter:book.left+book.width/2,navCenter:rect('.primary-nav').left+rect('.primary-nav').width/2,
         matches:rect('.auto-results').bottom,map:rect('.atlas').top,
         headerRight:rect('.account-tools').right,viewport:document.documentElement.scrollWidth};
     });
     assert.equal(layout.viewport,width,`Horizontal overflow at ${width}px`);
+    assert.ok(Math.abs(layout.bookCenter-layout.navCenter)<=1,`Book is off-center in the navigation at ${width}px`);
     assert.ok(layout.headerRight<=width);
     assert.ok(layout.action<= (width<=720?layout.nav:height)-8,`Booking action clipped at ${width}px`);
     if(width<=720) assert.ok(layout.matches<=layout.map);

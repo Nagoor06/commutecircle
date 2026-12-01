@@ -151,12 +151,15 @@ def main():
         nodes = wait_until("offline-cold-launch", lambda ns: booking(ns)
                            and all(visible_in_page(ns, input_field(ns, name)) for name in ("Pickup", "Drop-off"))
                            and visible_in_page(ns, named(ns, "Find rides")))
-        tab_names = ("Book", "Offer", "Trips", "Circles", "Inbox")
+        tab_names = ("Trips", "Offer", "Book", "Circles", "Inbox")
         tabs = [named(nodes, tab) for tab in tab_names]
         assert all(tab is not None for tab in tabs)
         bounds = [list(map(int, re.findall(r"\d+", tab.get("bounds")))) for tab in tabs]
         assert len({(top, bottom) for _, top, _, bottom in bounds}) == 1
         assert all(right - left >= 88 for left, _, right, _ in bounds)
+        assert all(left_tab[2] <= right_tab[0] for left_tab, right_tab in zip(bounds, bounds[1:]))
+        book_left, _, book_right, _ = bounds[2]
+        assert abs((book_left + book_right) - (bounds[0][0] + bounds[-1][2])) <= 2
         tap_stable("Expand route map")
         nodes = wait_until("offline-world-map", lambda ns: named(ns, "Close map") is not None
                            and map_surface(ns) is not None

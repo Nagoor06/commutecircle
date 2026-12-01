@@ -21,7 +21,7 @@ export async function mount({root, state, api, auth, geocoder, go, signal}) {
       ${filtersMarkup(filters)}</div>
       <button type="button" class="text-btn" data-commute hidden>Use my saved commute</button>
       <div data-notice role="status" hidden></div>
-      <button data-find class="btn primary wide">${icon('search')} View matching rides ${icon('arrow')}</button>
+      <button data-find class="btn primary wide">${icon('search')} Find rides</button>
       <button data-browse class="browse-all">Browse rides on this date ${icon('chevron',14)}</button>
     </section>
     <section class="auto-results" aria-label="Matching rides" aria-live="polite"><div class="auto-heading"><h2 data-match-heading>Available rides</h2><span data-match-count></span></div><div data-matches></div></section>

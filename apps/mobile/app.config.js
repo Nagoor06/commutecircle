@@ -11,7 +11,7 @@ module.exports = {
     icon: './assets/icon.png',
     android: {
       package: applicationId,
-      versionCode: 403,
+      versionCode: 404,
       allowBackup: false,
       permissions: ['ACCESS_COARSE_LOCATION'],
       blockedPermissions: [

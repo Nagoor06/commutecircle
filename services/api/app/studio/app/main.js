@@ -19,9 +19,9 @@ import {
   startRouter
 } from './router.js';
 const items = [
-  ['find', 'compass', 'Book a ride'],
-  ['offer', 'car', 'Offer a ride'],
   ['trips', 'ticket', 'My trips'],
+  ['offer', 'car', 'Offer a ride'],
+  ['find', 'compass', 'Book a ride'],
   ['circles', 'users', 'My Circles'],
   ['messages', 'message', 'Messages']
 ];
