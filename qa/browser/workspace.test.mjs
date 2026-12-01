@@ -501,14 +501,18 @@ test('the booking action fits above navigation and the map follows matches on ph
     await page.setViewportSize({width,height});
     const layout=await page.evaluate(()=>{
       const rect=selector=>document.querySelector(selector).getBoundingClientRect();
-      const book=rect('.primary-nav [data-nav=find]');
+      const book=rect('.primary-nav [data-nav=find]'), find=rect('[data-find]');
+      const searchLabel=document.createRange();
+      searchLabel.selectNodeContents(document.querySelector('[data-find]').lastChild);
       return {action:rect('[data-find]').bottom,nav:rect('.primary-nav').top,
         bookCenter:book.left+book.width/2,navCenter:rect('.primary-nav').left+rect('.primary-nav').width/2,
+        actionCenter:find.left+find.width/2,actionContentCenter:(rect('[data-find] svg').left+searchLabel.getBoundingClientRect().right)/2,
         matches:rect('.auto-results').bottom,map:rect('.atlas').top,
         headerRight:rect('.account-tools').right,viewport:document.documentElement.scrollWidth};
     });
     assert.equal(layout.viewport,width,`Horizontal overflow at ${width}px`);
     assert.ok(Math.abs(layout.bookCenter-layout.navCenter)<=1,`Book is off-center in the navigation at ${width}px`);
+    assert.ok(Math.abs(layout.actionCenter-layout.actionContentCenter)<=2,`Find rides label is off-center at ${width}px`);
     assert.ok(layout.headerRight<=width);
     assert.ok(layout.action<= (width<=720?layout.nav:height)-8,`Booking action clipped at ${width}px`);
     if(width<=720) assert.ok(layout.matches<=layout.map);

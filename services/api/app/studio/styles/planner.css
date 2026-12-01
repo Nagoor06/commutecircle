@@ -142,14 +142,6 @@
   min-height: 46px
 }
 
-.planner-card .primary .icon:last-child {
-  margin-left: auto
-}
-
-.planner-card .primary {
-  justify-content: flex-start
-}
-
 .browse-all {
   font-size: 12px;
   color: var(--brand);
