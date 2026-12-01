@@ -7,8 +7,7 @@ mounts one screen and cancels work belonging to the previous screen.
 - **Book a ride** has one pannable, pinch-zoomable map. Either pin can be dragged
   or moved with the keyboard. The two fields independently debounce suggestions
   by 360 ms. On-device matching uses public station areas and station codes.
-  A configurable Photon endpoint adds Indian place and street matches, requesting
-  country code IN and rejecting foreign or missing-country results. With a location
+  A configurable Photon endpoint adds place and street matches worldwide. With a location
   reference, matching suggestions appear from nearest to farthest with no radius cutoff.
   A fresh approximate device area takes precedence over another selected stop;
   without location access, users can include their city in the query.

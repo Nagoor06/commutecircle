@@ -47,15 +47,8 @@ export function useResource<T>(load: (signal: AbortSignal) => Promise<T>, interv
 // Ignore repeated taps synchronously. Server mutation IDs handle a lost response.
 export function useAction() {
   const active = useRef(false);
-  const mounted = useRef(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
   const run = async (job: () => Promise<void>) => {
     if (active.current) return;
     active.current = true;
@@ -64,10 +57,10 @@ export function useAction() {
     try {
       await job();
     } catch (e) {
-      if (mounted.current) setError(e instanceof Error ? e.message : 'Please retry.');
+      setError(e instanceof Error ? e.message : 'Please retry.');
     } finally {
       active.current = false;
-      if (mounted.current) setBusy(false);
+      setBusy(false);
     }
   };
   return { busy, error, run };

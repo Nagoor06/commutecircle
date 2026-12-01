@@ -487,3 +487,26 @@ test('five mobile destinations each show their own city illustration and keep Pr
   await page.locator('#main:not([aria-busy]) [data-screen="messages"] header').waitFor();
   assert.equal(await nav.getByRole('link',{name:'Messages',exact:true}).getAttribute('aria-current'),'page');
 });
+
+test('the booking action fits above navigation and the map follows matches on phones',async t=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox']});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:320,height:640},reducedMotion:'reduce'});
+  await page.route(/^https:/,route=>route.abort());
+  await page.goto(base+'/studio/#/book');
+  await page.getByText('Location access is off.',{exact:false}).waitFor();
+  for (const [width,height] of [[320,640],[390,844],[768,1024],[1024,768],[1440,900]]) {
+    await page.setViewportSize({width,height});
+    const layout=await page.evaluate(()=>{
+      const rect=selector=>document.querySelector(selector).getBoundingClientRect();
+      return {action:rect('[data-find]').bottom,nav:rect('.primary-nav').top,
+        matches:rect('.auto-results').bottom,map:rect('.atlas').top,
+        headerRight:rect('.account-tools').right,viewport:document.documentElement.scrollWidth};
+    });
+    assert.equal(layout.viewport,width,`Horizontal overflow at ${width}px`);
+    assert.ok(layout.headerRight<=width);
+    assert.ok(layout.action<= (width<=720?layout.nav:height)-8,`Booking action clipped at ${width}px`);
+    if(width<=720) assert.ok(layout.matches<=layout.map);
+    if(width===390 || width===1440) await page.screenshot({path:`evidence/booking-${width}.png`});
+  }
+});

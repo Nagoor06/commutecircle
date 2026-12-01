@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Alert, Share, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useMobile } from '../context';
@@ -15,7 +15,7 @@ export function Circles() {
     [token, setToken] = useState('');
   return (
     <View style={s.screen}>
-      <Heading>My circles</Heading>
+      <Heading city="Circles">My circles</Heading>
       <LoadState {...result} />
       {result.data?.map((c) => (
         <Card key={c.id}>

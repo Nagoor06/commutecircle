@@ -1,8 +1,9 @@
-import React, { useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useMobile } from '../context';
 import { useResource } from '../hooks';
 import { LocationField, usePickup } from '../LocationField';
+import { RouteMap } from '../RouteMap';
 import { wirePlace } from '../places';
 import { Button, Card, Feedback, Heading, LoadState, s } from '../ui';
 import { Match, Place, Point, Search, money, when } from '../types';
@@ -95,18 +96,18 @@ export function Book() {
   const bias = pickup.area ?? (pickup.point.lat != null ? (pickup.point as Point) : undefined);
   return (
     <View style={s.screen}>
-      <Heading>Book a ride</Heading>
+      <Heading city="Book">Book a ride</Heading>
       <Card>
         <LocationField
           label="Pickup"
           place={pickup.point}
+          onFocus={pickup.beginEdit}
           onChange={(p) => {
             pickup.manual(p);
             setQuery(null);
           }}
           bias={pickup.area}
         />
-        {pickup.control}
         <LocationField
           label="Drop-off"
           place={destination}
@@ -116,11 +117,18 @@ export function Book() {
           }}
           bias={bias}
         />
+        {pickup.control}
         <Feedback message={error} />
         <Button title="Find rides" onPress={() => search()} />
         <Button title="Browse all rides" secondary onPress={() => search(true)} />
       </Card>
       {query && <Results key={generation} query={query} />}
+      <RouteMap stops={[pickup.point, destination]} onSetStop={(end, p) => {
+        if (end === 'pickup') pickup.manual(p);
+        else setDestination(p);
+        setQuery(null);
+        setError('');
+      }} />
     </View>
   );
 }

@@ -1,15 +1,15 @@
-import React, { useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 import { useMobile } from '../context';
 import { useAction, useResource } from '../hooks';
 import { Button, Card, Field, Feedback, Heading, LoadState, s } from '../ui';
 import { Verification } from './Verification';
-import { Eligibility, WEB } from '../types';
-export function SignIn({ title, reason }: { title: string; reason: string }) {
-  const { login, signingIn, ready } = useMobile();
+import { Eligibility, Tab, WEB } from '../types';
+export function SignIn({ title, reason, city }: { title: string; reason: string; city?: Tab }) {
+  const { login, signingIn, ready, open } = useMobile();
   return (
     <View style={s.screen}>
-      <Heading>{title}</Heading>
+      <Heading city={city}>{title}</Heading>
       <Card>
         <Text style={s.body}>{reason}</Text>
         <Button
@@ -18,6 +18,7 @@ export function SignIn({ title, reason }: { title: string; reason: string }) {
           onPress={login}
         />
       </Card>
+      {city === 'Trips' && <Button secondary title="Recurring rides" onPress={() => open({ screen: 'recurring' })} />}
     </View>
   );
 }

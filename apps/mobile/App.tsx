@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Activity, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   BackHandler,
   Image,
+  Keyboard,
   Linking,
   Pressable,
   ScrollView,
@@ -10,10 +11,11 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { initialWindowMetrics, SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { createClient } from './src/api';
 import { Mobile } from './src/context';
 import { session } from './src/session';
+import { Recurring, Repeat } from './src/screens/Recurring';
 import { Route, Tab } from './src/types';
 import { Button, color, Feedback, s } from './src/ui';
 import { Unread } from './src/Unread';
@@ -25,16 +27,16 @@ import { Conversation, Inbox } from './src/screens/Inbox';
 import { Offer } from './src/screens/Offer';
 import { Safety } from './src/screens/Safety';
 
-const tabs: Tab[] = ['Book', 'Offer', 'Trips', 'Circles', 'Inbox', 'Profile'];
+const tabs = ['Book', 'Offer', 'Trips', 'Circles', 'Inbox'] as const;
 const tabIcons = {
   Book: require('./assets/tabs/compass.png'),
   Offer: require('./assets/tabs/car.png'),
   Trips: require('./assets/tabs/ticket.png'),
   Circles: require('./assets/tabs/users.png'),
   Inbox: require('./assets/tabs/message.png'),
-  Profile: require('./assets/tabs/user.png'),
 };
 const reasons = {
+  Recurring: 'Sign in to manage weekly ride schedules.',
   Offer: 'Sign in to offer a ride with your approved vehicle.',
   Trips: 'Sign in to see your rides and reservations.',
   Circles: 'Sign in to create a circle or join with an invitation.',
@@ -45,14 +47,17 @@ const publicClient = createClient(session.token, session.reject);
 function Screen({ route, signed }: { route: Route; signed: boolean }) {
   if ('screen' in route) {
     if (route.screen === 'ride') return <Ride {...route} />;
+    if (route.screen === 'profile') return signed ? <Account /> : <SignIn title="Profile" reason={reasons.Profile} />;
+    if (route.screen === 'recurring') return signed ? <Recurring /> : <SignIn title="Recurring rides" reason={reasons.Recurring} />;
     if (!signed) return <SignIn title="Sign in" reason="Sign in to return to this booking." />;
+    if (route.screen === 'repeat') return <Repeat id={route.id} />;
     if (route.screen === 'chat') return <Conversation {...route} />;
     if (route.screen === 'circle') return <CircleDetail {...route} />;
     return <Safety {...route} />;
   }
   if (route.tab === 'Book') return <Book />;
   if (!signed)
-    return <SignIn title={route.tab === 'Trips' ? 'My trips' : route.tab} reason={reasons[route.tab]} />;
+    return <SignIn city={route.tab} title={route.tab === 'Trips' ? 'My trips' : route.tab} reason={reasons[route.tab]} />;
   switch (route.tab) {
     case 'Offer':
       return <Offer />;
@@ -62,24 +67,40 @@ function Screen({ route, signed }: { route: Route; signed: boolean }) {
       return <Inbox />;
     case 'Circles':
       return <Circles />;
-    case 'Profile':
-      return <Account />;
   }
 }
+
+function RoutePage({ route, signed, visible }: { route: Route; signed: boolean; visible: boolean }) {
+  const [visited, setVisited] = useState(visible);
+  useEffect(() => { if (visible) setVisited(true); }, [visible]);
+  if (!visible && !visited) return null;
+  return (
+    <Activity mode={visible ? 'visible' : 'hidden'}>
+      <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+        contentContainerStyle={styles.page}>
+        <Screen route={route} signed={signed} />
+      </ScrollView>
+    </Activity>
+  );
+}
+
 function Shell() {
   const state = useSyncExternalStore(session.subscribe, session.snapshot);
   const [stack, setStack] = useState<Route[]>([{ tab: 'Book' }]),
     [count, setCount] = useState(0),
     [error, setError] = useState('');
-  const previous = useRef(state.signed),
-    scroll = useRef<ScrollView>(null);
+  const previous = useRef(state.signed);
   const route = stack[stack.length - 1];
   const open = useCallback(
-    (next: Route) => {
+    (next: Route, fromTab?: Tab) => {
       if (session.snapshot().accountGeneration !== state.accountGeneration) return;
+      Keyboard.dismiss();
       setStack((current) => {
         if (current[current.length - 1] !== route) return current;
-        return 'tab' in next ? [next] : [...current, next];
+        if (fromTab) return [{ tab: fromTab }, next];
+        if ('tab' in next) return [next];
+        if (next.screen === 'profile' && 'screen' in route && route.screen === 'profile') return current;
+        return [...current, next];
       });
     },
     [state.accountGeneration, route],
@@ -125,8 +146,7 @@ function Shell() {
     );
   };
   const tab = 'tab' in stack[0] ? stack[0].tab : 'Book';
-  const pageKey = JSON.stringify(route) + state.accountGeneration;
-  useEffect(() => scroll.current?.scrollTo({ y: 0, animated: false }), [pageKey]);
+  const profileOpen = 'screen' in route && route.screen === 'profile';
   return (
     <Mobile.Provider
       value={{
@@ -152,7 +172,13 @@ function Shell() {
               <Text style={styles.brand}>‹</Text>
             </Pressable>
           )}
-          <Text style={styles.brand}>CommuteCircle</Text>
+          <Text style={[styles.brand, { flex: 1 }]} numberOfLines={1} adjustsFontSizeToFit>CommuteCircle</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Open profile"
+            accessibilityState={{ disabled: profileOpen }} disabled={profileOpen}
+            onPress={() => open({ screen: 'profile' })} style={styles.profileButton}>
+            <Image accessible={false} source={require('./assets/tabs/user.png')} style={styles.profileIcon} />
+            <Text style={styles.profileLabel}>Profile</Text>
+          </Pressable>
         </View>
         {!!(state.message || error) && (
           <View style={s.card}>
@@ -167,15 +193,14 @@ function Shell() {
             onCount={setCount}
           />
         )}
-        <ScrollView
-          ref={scroll}
-          style={styles.scroll}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          contentContainerStyle={styles.page}
-        >
-          <Screen key={pageKey} route={route} signed={state.signed} />
-        </ScrollView>
+        {tabs.filter((name) => name === tab || name === 'Book' || name === 'Offer').map((name) => (
+          <RoutePage key={state.accountGeneration + ':' + name} route={{ tab: name }} signed={state.signed}
+            visible={'tab' in route && route.tab === name} />
+        ))}
+        {stack.slice(1).map((entry, index) => (
+          <RoutePage key={state.accountGeneration + ':' + index + ':' + JSON.stringify(entry)}
+            route={entry} signed={state.signed} visible={entry === route} />
+        ))}
         <View accessibilityRole="tablist" style={styles.tabs}>
           {tabs.map((name) => (
             <Pressable
@@ -195,9 +220,11 @@ function Shell() {
                 source={tabIcons[name]}
                 style={{ width: 22, height: 22, tintColor: name === tab ? color.blue : color.muted }}
               />
-              <Text style={[styles.tabText, name === tab && { color: color.blue }]}>
+              {name === 'Inbox' && count > 0 && (
+                <Text accessible={false} style={styles.badge}>{count > 99 ? '99+' : count}</Text>
+              )}
+              <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.tabText, name === tab && { color: color.blue }]}>
                 {name}
-                {name === 'Inbox' && count ? ' ' + (count > 99 ? '99+' : count) : ''}
               </Text>
             </Pressable>
           ))}
@@ -208,7 +235,7 @@ function Shell() {
 }
 export default function App() {
   return (
-    <SafeAreaProvider>
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       <Shell />
     </SafeAreaProvider>
   );
@@ -224,7 +251,10 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   brand: { color: '#FFF', fontWeight: '800', fontSize: 23, letterSpacing: -0.7 },
-  back: { minWidth: 40, minHeight: 44, justifyContent: 'center' },
+  profileButton: { minHeight: 44, minWidth: 66, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8 },
+  profileLabel: { color: color.white, fontWeight: '700', fontSize: 15 },
+  profileIcon: { width: 20, height: 20, tintColor: color.white },
+  back: { minWidth: 44, minHeight: 44, justifyContent: 'center' },
   scroll: { backgroundColor: color.cloud, flex: 1 },
   page: {
     paddingHorizontal: 18,
@@ -235,7 +265,6 @@ const styles = StyleSheet.create({
   },
   tabs: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     backgroundColor: '#FFF',
     borderTopWidth: 1,
     borderColor: color.line,
@@ -243,7 +272,7 @@ const styles = StyleSheet.create({
     padding: 3,
   },
   tab: {
-    flexGrow: 1,
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 48,
@@ -251,6 +280,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 3,
     borderRadius: 10,
   },
+  badge: { position: 'absolute', top: 0, left: '50%', marginLeft: 3, minWidth: 16,
+    borderRadius: 9, paddingHorizontal: 3, textAlign: 'center', color: color.white,
+    backgroundColor: color.blue, fontSize: 10, fontWeight: '800' },
   selected: { backgroundColor: '#E6EDFF' },
   tabText: { fontWeight: '700', fontSize: 13, color: color.muted },
 });

@@ -31,7 +31,7 @@ function currentArea(retry) {
       rememberSearchArea({lat,lon});
       resolve({lat, lon});
     }, error => {
-      const message = error.code === 1 ? 'Location access is off. Allow location or enter a pickup.' :
+      const message = error.code === 1 ? 'Location access is off. Enter a pickup.' :
         error.code === 3 ? 'Location timed out. Try again or enter a pickup.' :
         'Couldn’t find your location. Try again or enter a pickup.';
       reject(Error(message));

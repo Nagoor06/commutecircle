@@ -35,9 +35,9 @@ main { padding-top: clamp(18px, 2.3vw, 36px); }
 .ticket-route { border-block: 1px dashed var(--control-edge); }
 .booking-hero {
   position: relative; isolation: isolate; overflow: hidden;
-  display: flex; align-items: end; justify-content: space-between; gap: 16px;
-  min-height: clamp(165px, 17vw, 224px); margin-bottom: 18px;
-  padding: clamp(22px, 3.5vw, 46px); border-radius: 15px;
+  display: flex; align-items: center;
+  min-height: clamp(104px, 10vw, 148px); margin-bottom: 16px;
+  padding: 16px clamp(20px, 3vw, 40px); border-radius: 15px;
   background: var(--night); color: var(--on-night);
 }
 .booking-hero::before {
@@ -46,19 +46,26 @@ main { padding-top: clamp(18px, 2.3vw, 36px); }
   background: var(--hero-scrim),
     url('../assets/city-commute.webp') right bottom / auto 100% no-repeat;
 }
-.hero-copy { max-width: 440px; }
-.hero-copy h1 { color: inherit; font-size: clamp(48px, 6.7vw, 92px); letter-spacing: -.07em; line-height: .97; margin: 0; }
-.hero-copy em { color: var(--accent); font-family: Georgia,serif; font-weight: 400; }
-.hero-copy p { color: var(--night-muted); margin: 12px 0 0; font-size: clamp(14px, 1.18vw, 17px); max-width: 35ch; }
-.hero-calendar {
-  flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px;
-  background: #14213deb; border: 1px solid #d6e3f570; color: var(--on-night); border-radius: 6px;
-  font: 600 12px/1.3 ui-monospace,monospace;
+.booking-hero h1 { color: inherit; font-size: clamp(42px, 5vw, 70px); letter-spacing: -.055em; line-height: 1; margin: 0; }
+.booking-hero em { color: var(--accent); font-family: Georgia,serif; font-weight: 400; }
+.find-layout {
+  grid-template-columns: minmax(310px,.91fr) minmax(0,1.46fr);
+  grid-template-areas: "form map" "matches matches";
 }
-.find-layout { grid-template-columns: minmax(310px,.91fr) minmax(0,1.46fr); }
+.find-layout .planner-card { grid-area: form; }
+.find-layout .auto-results { grid-area: matches; margin: 0; }
+.find-layout .atlas { grid-area: map; }
 .planner-card { border-top: 4px solid var(--brand); padding: clamp(18px,2.2vw,30px); }
-.form-title { margin: 0 0 17px; }
-.form-title h2 { letter-spacing: -.044em; font-size: clamp(22px,2.3vw,32px); }
+.traveller-picker { min-width: 0; padding: 12px 14px; margin: 14px 0; border: 1px solid var(--control-edge); border-radius: 10px; }
+.traveller-picker legend { padding-inline: 5px; font-weight: 700; }
+.traveller-options { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.traveller-options label { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; }
+.traveller-picker input[type=radio] { accent-color: var(--brand); }
+[data-guest-fields] .field { margin-top: 6px; }
+.ticket-sheet, .passenger-row, .trip-card, .conversation-copy { min-width: 0; overflow-wrap: anywhere; }
+.guest-itinerary { padding-block: 8px; }
+.guest-itinerary summary { cursor: pointer; font-weight: 650; }
+.guest-itinerary .field { margin-block: 10px; }
 .stop-stack { gap: 0; border: 1px solid var(--control-edge); border-radius: 12px; background: var(--soft); }
 .stop-stack .place-field { border: 0; border-radius: 12px 12px 0 0; background: transparent; padding: 12px 15px; }
 .stop-stack .place-field:last-child { border-top: 1px dashed var(--edge); border-radius: 0 0 12px 12px; }
@@ -102,24 +109,18 @@ main { padding-top: clamp(18px, 2.3vw, 36px); }
   .primary-nav { background: var(--night); border-color: var(--night-raised); }
   .primary-nav a { border-radius: 8px; }
   .page-head { padding-bottom: 12px; }
-  .booking-hero { min-height: 134px; padding: 19px; gap: 7px; border-radius: 12px; align-items: start; margin-bottom: 12px; }
+  .booking-hero { min-height: 80px; padding: 14px 16px; border-radius: 12px; margin-bottom: 10px; }
   .booking-hero::before {
     --hero-scrim: linear-gradient(90deg, var(--night), #14213df2 32%, #14213d9e 55%, transparent 84%);
   }
-  .hero-copy { align-self: center; }
-  .hero-copy h1 { font-size: clamp(39px,8.8vw,58px); }
-  .hero-copy p { max-width: 25ch; font-size: 13px; line-height: 1.4; margin-top: 7px; }
-  .hero-calendar { font-size: 10px; gap: 4px; padding: 4px 6px; }
-  .hero-calendar .icon { width: 12px; }
-  .find-layout { grid-template-columns: minmax(0,1fr); }
-  .find-layout .atlas { grid-row: auto; position: relative; }
-  .planner-card { padding: 15px; }
-  .planner-options { margin-block: 9px; }
+  .booking-hero h1 { font-size: clamp(34px,8vw,48px); }
+  .find-layout { grid-template-columns: minmax(0,1fr); grid-template-areas: "form" "matches" "map"; }
+  .find-layout .atlas { position: relative; }
+  .planner-card { padding: 14px; }
+  .stop-stack .place-field { padding: 8px 12px; }
+  .pickup-location { margin-block: 4px 8px; }
+  .planner-options { gap: 6px; margin-block: 8px; }
   .auto-results { padding: 15px; }
-}
-@media (max-width:370px) {
-  .booking-hero { padding: 16px; }
-  .hero-calendar { display: none; }
 }
 @media (prefers-reduced-motion:reduce) {
   .page { animation: none; }

@@ -16,14 +16,6 @@
   letter-spacing: .12em
 }
 
-.form-title {
-  margin: 10px 0 19px
-}
-
-.form-title h2 {
-  font-size: clamp(1.35rem, 2.1vw, 1.85rem)
-}
-
 .stop-stack {
   display: grid;
   gap: 12px;
