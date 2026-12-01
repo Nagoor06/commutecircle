@@ -470,6 +470,7 @@ test('five mobile destinations each show their own city illustration and keep Pr
   const nav=page.getByRole('navigation',{name:'Main navigation'});
   const pages=[['My trips','trips','city-trips'],['Offer a ride','offer','city-offer'],
     ['Book a ride','find','city-commute'],['My Circles','circles','city-circles'],['Messages','messages','city-inbox']];
+  await nav.getByRole('link',{name:'Book a ride',exact:true}).waitFor();
   assert.deepEqual(await nav.getByRole('link').evaluateAll(links=>links.map(link=>link.getAttribute('aria-label'))),pages.map(([title])=>title));
   for(const [title,screen,art] of pages){
     await nav.getByRole('link',{name:title,exact:true}).click();
