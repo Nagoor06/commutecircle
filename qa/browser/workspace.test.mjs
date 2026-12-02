@@ -514,8 +514,8 @@ test('the booking action fits above navigation and the map follows matches on ph
         navEnd:rect('.primary-nav').right,accountStart:rect('.account-tools').left};
     });
     assert.equal(layout.viewport,width,`Horizontal overflow at ${width}px`);
-    assert.ok(Math.abs(layout.bookCenter-layout.navCenter)<=1,`Book is off-center in the navigation at ${width}px`);
-    assert.ok(Math.abs(layout.bookCenter-width/2)<=1,`Book is off-center on the screen at ${width}px`);
+    assert.ok(Math.abs(layout.bookCenter-layout.navCenter)<=1,`At ${width}px Book centers at ${layout.bookCenter}, navigation at ${layout.navCenter}`);
+    assert.ok(Math.abs(layout.bookCenter-width/2)<=1,`At ${width}px Book centers at ${layout.bookCenter}, expected ${width/2}`);
     if (width>=1024) assert.ok(layout.brandEnd<=layout.navStart && layout.navEnd<=layout.accountStart,`Header overlaps at ${width}px`);
     assert.ok(Math.abs(layout.actionCenter-layout.actionContentCenter)<=2,`Find rides label is off-center at ${width}px`);
     assert.ok(layout.headerRight<=width);
