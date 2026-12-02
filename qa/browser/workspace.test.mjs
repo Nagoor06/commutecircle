@@ -497,8 +497,9 @@ test('the booking action fits above navigation and the map follows matches on ph
   await page.route(/^https:/,route=>route.abort());
   await page.goto(base+'/studio/#/book');
   await page.getByText('Location access is off.',{exact:false}).waitFor();
-  for (const [width,height] of [[320,640],[390,844],[768,1024],[841,768],[1024,768],[1101,800],[1440,900]]) {
+  for (const [width,height] of [[320,640],[390,844],[720,740],[721,740],[768,1024],[841,768],[951,800],[1023,800],[1024,768],[1199,800],[1200,800],[1440,900]]) {
     await page.setViewportSize({width,height});
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     const layout=await page.evaluate(()=>{
       const rect=selector=>document.querySelector(selector).getBoundingClientRect();
       const book=rect('.primary-nav [data-nav=find]'), find=rect('[data-find]');
@@ -508,10 +509,14 @@ test('the booking action fits above navigation and the map follows matches on ph
         bookCenter:book.left+book.width/2,navCenter:rect('.primary-nav').left+rect('.primary-nav').width/2,
         actionCenter:find.left+find.width/2,actionContentCenter:(rect('[data-find] svg').left+searchLabel.getBoundingClientRect().right)/2,
         matches:rect('.auto-results').bottom,map:rect('.atlas').top,
-        headerRight:rect('.account-tools').right,viewport:document.documentElement.scrollWidth};
+        headerRight:rect('.account-tools').right,viewport:document.documentElement.scrollWidth,
+        brandEnd:rect('.top-inner .brand').right,navStart:rect('.primary-nav').left,
+        navEnd:rect('.primary-nav').right,accountStart:rect('.account-tools').left};
     });
     assert.equal(layout.viewport,width,`Horizontal overflow at ${width}px`);
     assert.ok(Math.abs(layout.bookCenter-layout.navCenter)<=1,`Book is off-center in the navigation at ${width}px`);
+    assert.ok(Math.abs(layout.bookCenter-width/2)<=1,`Book is off-center on the screen at ${width}px`);
+    if (width>=1024) assert.ok(layout.brandEnd<=layout.navStart && layout.navEnd<=layout.accountStart,`Header overlaps at ${width}px`);
     assert.ok(Math.abs(layout.actionCenter-layout.actionContentCenter)<=2,`Find rides label is off-center at ${width}px`);
     assert.ok(layout.headerRight<=width);
     assert.ok(layout.action<= (width<=720?layout.nav:height)-8,`Booking action clipped at ${width}px`);

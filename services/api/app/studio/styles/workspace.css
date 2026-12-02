@@ -105,8 +105,8 @@ main { padding-top: clamp(18px, 2.3vw, 36px); }
   .primary-nav { display:grid; grid-template-columns:repeat(5,1fr); margin-inline:auto; }
   .primary-nav a { justify-content:center; }
 }
-@media (min-width:841px) {
-  .top-inner { display:grid; grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr); }
+@media (min-width:1024px) {
+  .top-inner { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); }
   .brand { justify-self:start; }
   .account-tools { justify-self:end; }
 }
